@@ -1,0 +1,65 @@
+services:
+  web-api:
+    build:
+      context: ./dockerfiles/01-web-api
+    container_name: demo-web-api
+    ports:
+      - "8080:8080"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.50"
+          memory: 512M
+          pids: 128
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+    sysctls:
+      net.core.somaxconn: "4096"
+      net.ipv4.tcp_fin_timeout: "15"
+      net.ipv4.ip_local_port_range: "10240 65535"
+    read_only: true
+    tmpfs:
+      - /tmp:size=32M
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
+  worker:
+    build:
+      context: ./dockerfiles/02-worker
+    container_name: demo-worker
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+          pids: 64
+        reservations:
+          cpus: "0.10"
+          memory: 64M
+    oom_score_adj: 100
+
+  stress-cpu:
+    profiles: ["stress"]
+    build:
+      context: ./dockerfiles/03-stress-cpu
+    container_name: demo-stress-cpu
+    cpus: "0.5"
+    environment:
+      DURATION: "5"
+
+  stress-oom:
+    profiles: ["stress"]
+    build:
+      context: ./dockerfiles/04-stress-oom
+    container_name: demo-stress-oom
+    mem_limit: "64m"
+    memswap_limit: "64m"
+    environment:
+      ALLOC_MIB: "128"
